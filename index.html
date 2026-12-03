@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estran – Carte</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  --display:'Space Grotesk','Inter',system-ui,sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --bg:#EDF2F3; --surface:#FFFFFF; --surface2:#E2EBED; --fg:#0C1E26; --muted:#52707B; --line:#D2DFE2;
+  --accent:#0A7184; --accent-soft:#D5EBEF; --on-accent:#FFFFFF;
+  --good:#1E8A57; --warn:#A56C00; --low:#5B7480; --on-score:#FFFFFF;
+  --shadow:0 8px 28px rgba(10,30,40,.22);
+  --f-sable:#D8AE3C; --f-galets:#9AA8AF; --f-roche:#4A5962; --f-vase:#8A6A49; --f-beton:#5F7BA3;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0A161C; --surface:#11222B; --surface2:#182C37; --fg:#E5EEF1; --muted:#8BA5B0; --line:#223743;
+  --accent:#43B4C8; --accent-soft:#12343D; --on-accent:#06222A;
+  --good:#43C088; --warn:#E0A63A; --low:#7F98A4; --on-score:#04161D; --shadow:0 8px 28px rgba(0,0,0,.55);
+  --f-sable:#C9A24A; --f-galets:#8A99A0; --f-roche:#6E7F89; --f-vase:#A07E5A; --f-beton:#6F8DBA;
+  color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);overflow:hidden;-webkit-text-size-adjust:100%}
+#map{position:absolute;inset:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+h3{font-family:var(--display);font-size:18px;font-weight:600;margin:0}
+h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.muted{color:var(--muted)}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+#top{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left,0px));right:max(64px,calc(env(safe-area-inset-right,0px) + 56px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:flex-start;max-width:520px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.block{width:100%;justify-content:center}
+.searchbox{position:relative;flex:1;min-width:0}
+.searchbox input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);min-width:0}
+#res{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+#res button{display:block;width:100%;padding:11px 12px;border-top:1px solid var(--line);font-size:14px}
+#res button:first-child{border-top:0}
+.panel,.sheet{position:absolute;z-index:8;background:var(--bg);box-shadow:var(--shadow)}
+.panel{left:max(12px,env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 24px));max-height:calc(100% - 140px - env(safe-area-inset-top,0px));overflow:auto;border-radius:16px;padding:14px;border:1px solid var(--line)}
+.panel .grp{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;border-radius:8px}
+.opt input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.panel input[type=range]{width:100%;accent-color:var(--accent)}
+.sheet{left:0;right:0;bottom:0;margin:0 auto;max-width:480px;max-height:80%;overflow:auto;border-radius:20px 20px 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.x{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.score{flex:none;min-width:54px;text-align:center;font-family:var(--display);font-weight:700;font-size:26px;border-radius:12px;padding:8px 10px;color:var(--on-score)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tip{padding:8px 0;border-top:1px solid var(--line)}.tip:first-of-type{border-top:0}.tip b{display:block}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a.btn{text-decoration:none;color:inherit;justify-content:center;box-shadow:none}
+.note{font-size:13px;color:var(--muted);background:var(--surface2);border-radius:12px;padding:10px 12px}
+#toast{position:absolute;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,440px);text-align:center}
+.mk{position:relative;width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font:700 13px var(--display);color:var(--on-score);box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer}
+.mk.my{border-radius:9px;background:var(--accent)}
+.mk .mn{position:absolute;top:36px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px var(--body);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000;display:none;pointer-events:none}
+body.z11 .mk .mn{display:block}
+.maplibregl-ctrl-group{border-radius:12px!important}
+#fatal{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
+#fatal p{margin:8px 0 0}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(20px);opacity:0}}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top">
+  <button class="btn" id="btnLayers" aria-expanded="false" aria-controls="panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Calques</button>
+  <div class="searchbox"><input id="q" type="search" placeholder="Rechercher un lieu" autocomplete="off" aria-label="Rechercher un lieu"><div id="res" hidden></div></div>
+</div>
+<aside class="panel" id="panel" hidden aria-label="Calques de la carte">
+  <div class="grp"><h4>Fond de carte</h4>
+    <label class="opt"><input type="radio" name="base" value="sat"><span>Satellite<small>Imagerie aérienne, jusqu’au zoom 19</small></span></label>
+    <label class="opt"><input type="radio" name="base" value="osm"><span>Plan détaillé<small>OpenStreetMap : chemins, parkings, accès</small></span></label>
+  </div>
+  <div class="grp"><h4>Mer</h4>
+    <label class="opt"><input type="checkbox" id="l-marks"><span>Balisage maritime<small>Bouées, phares, digues, épaves (OpenSeaMap)</small></span></label>
+    <label class="opt"><input type="checkbox" id="l-bathy"><span>Profondeur en couleurs<small>Bathymétrie EMODnet</small></span></label>
+    <label class="opt"><input type="checkbox" id="l-contours"><span>Courbes de profondeur<small>Isobathes EMODnet</small></span></label>
+    <label class="opt"><input type="checkbox" id="l-substrate"><span>Nature des fonds<small>Sable, vase, roche… (EMODnet Géologie)</small></span></label>
+  </div>
+  <div class="grp"><h4>Spots</h4>
+    <label class="opt"><input type="checkbox" id="l-spots"><span>Spots et mes spots<small>Pastille = activité estimée maintenant</small></span></label>
+  </div>
+  <div class="field"><label for="op">Opacité des couches de données</label><input id="op" type="range" min="20" max="100" step="5"></div>
+</aside>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="false"><div class="grab"></div><div id="sheetbody"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+
+/* ===================== CALCULS (marées, lune, soleil, météo simulée, score d'activité) ===================== */
+const H=3600000,D=86400000,SYN=29.530588853,TT=12.4206012*H,LUNDAY=24.8412024*H,PS=LUNDAY/2;
+const EPOCH=Date.UTC(2000,0,6,18,14),LAT=49.45,LON=0.2,RAD=Math.PI/180,TZ='Europe/Paris';
+const ANCHT=EPOCH-6.45*H-LON/15*H;      // passage de la lune au méridien (référence)
+const ANCH=ANCHT+11.4*H;                // pleine mer de référence (baie de Seine, estimation)
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const mod=(a,n)=>((a%n)+n)%n;
+const fmtT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:TZ});
+const fmtDate=(t,o)=>new Date(t).toLocaleDateString('fr-FR',Object.assign({timeZone:TZ},o));
+const hourOf=t=>parseInt(new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',hour12:false,timeZone:TZ}),10)%24;
+const monthOf=t=>parseInt(new Date(t).toLocaleDateString('en-US',{month:'numeric',timeZone:TZ}),10)-1;
+function parisMidnight(t){
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date(t)).reduce((o,x)=>(o[x.type]=x.value,o),{});
+  return t-(((parseInt(p.hour,10)%24)*60+parseInt(p.minute,10))*60+parseInt(p.second,10))*1000;
+}
+function moonAge(t){return mod((t-EPOCH)/D,SYN);}
+function coefAt(t){return Math.round(clamp(70+42*Math.cos(4*Math.PI*(moonAge(t)-1.5)/SYN),25,115));}
+function phaseName(a){const n=['Nouvelle lune','Premier croissant','Premier quartier','Gibbeuse croissante','Pleine lune','Gibbeuse décroissante','Dernier quartier','Dernier croissant'];return n[Math.floor(mod(a+1.845,SYN)/(SYN/8))%8];}
+function moonSvg(a,sz){
+  const f=a/SYN,waxing=f<0.5,g=waxing?f:1-f,k=Math.cos(2*Math.PI*g),rx=(10*Math.abs(k)).toFixed(2);
+  const lit='M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>0?0:1)+' 12 2Z';
+  return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--moon-dark)"/><path d="'+lit+'" fill="var(--moon-lit)"'+(waxing?'':' transform="translate(24 0) scale(-1 1)"')+'/></svg>';
+}
+function sun(t){
+  const d=new Date(t),start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  const N=Math.floor((start-Date.UTC(d.getUTCFullYear(),0,0))/D),g=2*Math.PI/365*(N-1+0.5);
+  const eot=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const ha=Math.acos(clamp((Math.cos(90.833*RAD)-Math.sin(LAT*RAD)*Math.sin(dec))/(Math.cos(LAT*RAD)*Math.cos(dec)),-1,1))/RAD;
+  const noon=720-4*LON-eot;
+  return {rise:start+(noon-ha*4)*60000,set:start+(noon+ha*4)*60000};
+}
+function evRange(anchor,period,t0,t1){const o=[];for(let t=anchor+Math.ceil((t0-anchor)/period)*period;t<=t1;t+=period)o.push(t);return o;}
+function tideH(t){const ph=mod(t-ANCH,TT)/TT,R=2+0.05*coefAt(t);return 4.2+R/2*Math.cos(2*Math.PI*ph);}
+function tideInfo(t){
+  const ph=mod(t-ANCH,TT)/TT,rising=Math.sin(2*Math.PI*ph)<0;
+  const toHW=mod(ANCH-t,TT),toLW=mod(ANCH+TT/2-t,TT);
+  const near=Math.min(toHW,TT-toHW,toLW,TT-toLW)<35*60000;
+  return {ph:ph,rising:rising,stage:near?'Étale':(rising?'Montant':'Descendant'),nextHW:t+toHW,nextLW:t+toLW,h:tideH(t)};
+}
+function tideEvents(t0,t1){
+  return evRange(ANCH,TT,t0,t1).map(t=>({t:t,type:'PM',h:tideH(t)}))
+    .concat(evRange(ANCH+TT/2,TT,t0,t1).map(t=>({t:t,type:'BM',h:tideH(t)}))).sort((a,b)=>a.t-b.t);
+}
+function solunarAt(t){
+  const r=mod(t-ANCHT,PS),dMaj=Math.min(r,PS-r)/H,dMin=Math.abs(r-PS/2)/H;let v=0.25;
+  if(dMaj<=1)v=1;else if(dMaj<2)v=1-(dMaj-1)*0.75;
+  if(dMin<=0.5)v=Math.max(v,0.65);else if(dMin<1)v=Math.max(v,0.65-(dMin-0.5)*0.8);
+  return v;
+}
+function solunarPeriods(t0,t1){
+  return {major:evRange(ANCHT,PS,t0-H,t1+H).map(t=>({a:t-H,b:t+H})).filter(p=>p.b>t0&&p.a<t1),
+          minor:evRange(ANCHT+PS/2,PS,t0-H,t1+H).map(t=>({a:t-H/2,b:t+H/2})).filter(p=>p.b>t0&&p.a<t1)};
+}
+function dayRating(t){const a=moonAge(t),m=Math.abs(Math.cos(2*Math.PI*a/(SYN/2))),c=clamp((coefAt(t)-45)/55,0,1);return clamp(1+Math.round(4*(0.6*m+0.4*c)),1,5);}
+/* Météo et mer : SIMULÉES pour la démo (remplacées par une vraie source dans l'appli) */
+function wx(t){
+  const h=t/H,doy=Math.floor((t-Date.UTC(new Date(t).getUTCFullYear(),0,0))/D);
+  const wind=clamp(19+8*Math.sin(h/9+1)+5*Math.sin(h/3.7+2),4,46);
+  const dir=mod(235+55*Math.sin(h/17+0.5),360);
+  const p=1015+7*Math.sin(h/23+0.3),dp=7*(Math.sin((h+3)/23+0.3)-Math.sin(h/23+0.3));
+  const temp=11+6.5*Math.cos(2*Math.PI*(doy-200)/365)+2.3*Math.sin(2*Math.PI*(mod(t,D)/D-7/24))+1.5*Math.sin(h/55);
+  const swell=clamp(0.35+wind*0.035+0.3*Math.sin(h/11),0.3,2.8);
+  const rain=Math.round(50+50*Math.sin(h/7+4));
+  const water=13.2+3.8*Math.cos(2*Math.PI*(doy-228)/365);
+  return {wind:wind,dir:dir,p:p,dp:dp,temp:temp,swell:swell,rain:rain,water:water,sky:rain>72?'Averses':rain>45?'Nuageux':'Éclaircies'};
+}
+const COMPASS=['N','NE','E','SE','S','SO','O','NO'];
+const compass=d=>COMPASS[Math.round(d/45)%8];
+function actParts(t,spot){
+  const ti=tideInfo(t),cur=Math.abs(Math.sin(2*Math.PI*ti.ph));
+  let tide=0.2+0.8*cur;
+  if(spot){tide*=spot.tideBias||1;if(spot.stage&&((spot.stage==='mont'&&ti.rising)||(spot.stage==='desc'&&!ti.rising)))tide*=1.12;}
+  tide=clamp(tide,0,1);
+  const coef=coefAt(t),coefP=1-Math.min(1,Math.abs(coef-80)/55);
+  const s=sun(t),dm=Math.min(Math.abs(t-s.rise),Math.abs(t-s.set))/60000,twi=Math.exp(-Math.pow(dm/80,2));
+  const night=t<s.rise-30*60000||t>s.set+30*60000,light=Math.max(twi,night?0.5:0.3);
+  const sol=solunarAt(t),w=wx(t),dp=w.dp;
+  const pres=dp<-2?1:dp<-0.5?0.9:dp<=0.8?0.7:dp<=2?0.5:0.4;
+  let sea=1-clamp((w.wind-22)/25,0,1),swP=w.swell<0.4?0.6:w.swell<=1.6?1:1-clamp((w.swell-1.6)/1.4,0,1);
+  if(spot&&spot.expo==='abrite'){swP=Math.max(swP,0.8);sea=Math.max(sea,0.6+0.4*sea);}
+  const seaP=0.5*sea+0.5*swP,parts={tide:tide,coef:coefP,light:light,sol:sol,pres:pres,sea:seaP};
+  const score=Math.round(100*(0.28*tide+0.14*coefP+0.18*light+0.14*sol+0.10*pres+0.16*seaP));
+  return {score:score,parts:parts,ti:ti,coef:coef,w:w,night:night,twi:twi};
+}
+function series(t0,n,spot){const o=[];for(let i=0;i<n;i++){const t=t0+i*H;o.push({t:t,score:actParts(t+H/2,spot).score});}return o;}
+function bestWindow(ser){let best=null;for(let i=0;i<ser.length-1;i++){const v=(ser[i].score+ser[i+1].score)/2;if(!best||v>best.score)best={a:ser[i].t,b:ser[i].t+2*H,score:Math.round(v)};}return best;}
+const scoreLabel=v=>v>=75?'Excellente':v>=60?'Bonne':v>=45?'Moyenne':'Faible';
+const scoreColor=v=>v>=75?'var(--good)':v>=60?'var(--accent)':v>=45?'var(--warn)':'var(--low)';
+function km(a,b){const R=6371,dLa=(b.lat-a.lat)*RAD,dLo=(b.lon-a.lon)*RAD,x=Math.sin(dLa/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+
+/* ===================== DONNÉES ===================== */
+const FONDS={sable:{n:'Sable',c:'var(--f-sable)'},galets:{n:'Galets',c:'var(--f-galets)'},roche:{n:'Roche',c:'var(--f-roche)'},vase:{n:'Vase',c:'var(--f-vase)'},beton:{n:'Digue / béton',c:'var(--f-beton)'}};
+const MOIS=['J','F','M','A','M','J','J','A','S','O','N','D'];
+const REGLE='Tailles minimales, quotas et périodes de remise à l’eau : à vérifier avant de partir (la réglementation évolue chaque année).';
+const SPECIES=[
+{id:'bar',nom:'Bar européen',lat:'Dicentrarchus labrax',taille:'35–70 cm',fonds:['sable','roche','vase','beton'],mois:[0,0,1,1,2,2,2,2,2,2,1,0],
+ desc:'Le prédateur roi du bord. Il cherche le courant, les cassures et les zones d’eau mélangée : pointes de digue, estuaires, entrées de port.',
+ leurres:[
+  {t:'Shad souple 9–12 cm, tête plombée 10–21 g',c:'Récupération lente à mi-eau puis près du fond. Marquez des pauses sur la cassure ou dans le courant.'},
+  {t:'Minnow flottant 11–14 cm',c:'Lancer en travers du courant, récupération lente avec petits twitchs. Très bon à l’aube et au crépuscule.'},
+  {t:'Stickbait ou popper de surface',c:'Mer calme, nuit ou premières lueurs. Faites marcher le leurre sur place et laissez des pauses.'},
+  {t:'Slug ou jig lesté (mer formée)',c:'Dans les vagues et les remous, tête plus lourde pour garder le contact avec le fond.'}],
+ appats:['Arénicole (ver de vase)','Crabe vert en mue ou crabe mou','Lançon frais','Calamar ou seiche'],
+ apptech:'Montage coulissant, bas de ligne de 1 à 1,5 m. Lancer à 30–50 m derrière la barre ou à la pointe de digue, de préférence au montant.'},
+{id:'maquereau',nom:'Maquereau',lat:'Scomber scombrus',taille:'25–40 cm',fonds:['beton','roche','sable'],mois:[0,0,0,0,1,2,2,2,2,1,0,0],
+ desc:'Poisson de banc de passage. Les jetées et falaises sont idéales quand l’eau est claire et les petits poissons en surface.',
+ leurres:[
+  {t:'Plumes / sabiki (5 à 6 hameçons)',c:'Lancer loin, laisser couler 2 à 3 secondes, récupération vive par saccades. Cherchez les bancs (oiseaux, remous).'},
+  {t:'Cuillère ondulante 15–30 g',c:'Récupération rapide et régulière, étagée jusqu’à toucher les poissons.'},
+  {t:'Petit jig 20–40 g',c:'Lancer long, laisser filer, remonter en tirant de grands coups.'}],
+ appats:['Lamelle de maquereau','Lanière de calamar','Lançon'],
+ apptech:'Ligne légère sous flotteur ou montage à plusieurs hameçons ; appât en lamelle brillante.'},
+{id:'lieu',nom:'Lieu jaune',lat:'Pollachius pollachius',taille:'30–60 cm',fonds:['roche','beton'],mois:[1,1,1,1,1,1,2,2,2,2,1,1],
+ desc:'Chasse au pied des roches, des enrochements et des digues, souvent à mi-eau, surtout sur courant.',
+ leurres:[
+  {t:'Shad 8–12 cm, tête plombée 14–28 g',c:'Laisser couler au pied de la roche ou de la digue, remonter par à-coups doux.'},
+  {t:'Slug lesté',c:'Récupération lente dans la veine de courant, juste au-dessus des algues.'},
+  {t:'Jig 20–40 g',c:'Pour les gros postes profonds : laisser toucher le fond puis relever franchement.'}],
+ appats:['Crevette','Ver de mer','Lanière de poisson'],
+ apptech:'Pêche près des roches avec bas de ligne court et fort, appât bien présenté mi-eau.'},
+{id:'mulet',nom:'Mulet',lat:'Chelon labrosus',taille:'30–50 cm',fonds:['vase','beton','sable'],mois:[0,0,0,0,1,2,2,2,2,1,0,0],
+ desc:'Fréquente ports, estuaires et rivières à marée. Méfiant : pêche fine et patiente.',
+ leurres:[{t:'Rarement au leurre',c:'Quelques prises à la mouche ou au micro-leurre. La pêche à l’appât reste de loin la plus efficace.'}],
+ appats:['Pain trempé','Pâte à base de farine et de pain','Ver de vase'],
+ apptech:'Ligne fine (12 à 16/100), petit hameçon, amorçage au pain en continu près de la zone de nourrissage.'},
+{id:'plie',nom:'Plie',lat:'Pleuronectes platessa',taille:'25–45 cm',fonds:['sable','vase'],mois:[2,1,1,1,1,0,0,0,1,1,2,2],
+ desc:'Poisson plat des fonds de sable et de vase. Meilleure en automne et en hiver, à marée montante.',
+ leurres:[{t:'Rarement au leurre',c:'Petit shad 5–8 cm sur tête plombée légère, traîné lentement sur le fond, peut fonctionner à l’occasion.'}],
+ appats:['Ver de vase','Coque','Ver américain'],
+ apptech:'Montage fond avec bas de ligne long (1,5 m), petits hameçons, appât bien frais sur sable propre.'},
+{id:'flet',nom:'Flet',lat:'Platichthys flesus',taille:'25–45 cm',fonds:['vase','sable'],mois:[1,1,1,1,1,1,1,1,2,2,2,1],
+ desc:'Remonte les estuaires et les chenaux envasés, bien présent près de l’embouchure des fleuves.',
+ leurres:[
+  {t:'Petit shad 5–8 cm, tête plombée 7–14 g',c:'Récupération très lente, quasi collée au fond, avec pauses.'},
+  {t:'Montage texas léger',c:'Laisser traîner le leurre sur la vase par petites touches.'}],
+ appats:['Ver de vase','Crevette','Arénicole'],
+ apptech:'Montage fond dans les chenaux. Le flet apprécie les appâts frais et bougeant.'},
+{id:'seiche',nom:'Seiche',lat:'Sepia officinalis',taille:'20–35 cm manteau',fonds:['beton','roche','sable'],mois:[0,0,0,1,2,2,0,0,1,2,2,0],
+ desc:'Céphalopode de passage printemps et automne, souvent sous les lumières des ports et près des herbiers.',
+ leurres:[
+  {t:'Turlutte / égi taille 2,5 à 3,5',c:'Laisser couler, deux ou trois jerks, puis pause longue. Les touches se font à la pause.'},
+  {t:'Crevette artificielle sur flotteur',c:'Dans les ports, dérive lente au courant de marée.'}],
+ appats:['Crevette vivante','Petit poisson sur montage à seiche'],
+ apptech:'Pêche de nuit près des lumières. Ferrer en douceur, puis récupérer sans à-coups.'},
+{id:'daurade',nom:'Daurade royale',lat:'Sparus aurata',taille:'30–50 cm',fonds:['roche','sable','beton'],mois:[0,0,0,0,0,1,2,2,2,1,0,0],
+ desc:'Visiteuse estivale des fonds mixtes sable et roche. Plutôt rare en baie de Seine, elle se pêche surtout à l’appât.',
+ leurres:[{t:'Rarement au leurre',c:'Petit jig ou texas léger sur fond mixte, mais l’appât est largement plus productif.'}],
+ appats:['Moule','Coque','Ver','Crabe'],
+ apptech:'Montage fond léger, bas de ligne fin, appât costaud (moule décortiquée).'},
+{id:'vieille',nom:'Vieille commune',lat:'Labrus bergylta',taille:'25–45 cm',fonds:['roche'],mois:[0,0,0,1,2,2,2,2,1,0,0,0],
+ desc:'Le labre des roches et des algues. Idéale en pêche légère (LRF) entre les blocs.',
+ leurres:[
+  {t:'Texas rig + petit souple 5–7 cm',c:'Faire ramper le leurre dans les trous des blocs, touches brèves et sèches.'},
+  {t:'Mini jig tête plombée 5–10 g',c:'Descendre verticalement, petites tractions, lâcher le fil.'}],
+ appats:['Crevette','Crabe','Ver'],
+ apptech:'Pêche près des algues avec bas de ligne court et fort.'},
+{id:'chinchard',nom:'Chinchard',lat:'Trachurus trachurus',taille:'20–30 cm',fonds:['beton','roche'],mois:[0,0,0,0,0,1,2,2,2,1,0,0],
+ desc:'Poisson de banc, souvent mélangé aux maquereaux, au bout des jetées en fin d’été.',
+ leurres:[{t:'Sabiki fin (n°8–10)',c:'Ligne légère, laisser descendre puis remonter par petites saccades.'}],
+ appats:['Lamelle de maquereau','Petit morceau de calamar'],
+ apptech:'Ligne légère, hameçons fins, pêche à mi-eau.'},
+{id:'orphie',nom:'Orphie',lat:'Belone belone',taille:'45–70 cm',fonds:['sable','beton'],mois:[0,0,0,1,2,2,1,0,0,0,0,0],
+ desc:'Poisson fuselé de surface, de passage au printemps. Combative, bouche très dure.',
+ leurres:[
+  {t:'Cuillère fine ou petit poisson nageur',c:'Récupération rapide près de la surface.'},
+  {t:'Mouche en surface',c:'Streamer clair, récupération courte et nerveuse.'}],
+ appats:['Lamelle de maquereau sous flotteur','Ver sous flotteur'],
+ apptech:'Pêche en surface avec fil fin et petit hameçon. Attendre avant de ferrer.'},
+{id:'tacaud',nom:'Tacaud',lat:'Trisopterus luscus',taille:'20–35 cm',fonds:['sable','galets','beton'],mois:[2,1,0,0,0,0,0,0,1,2,2,2],
+ desc:'Petit gadidé de bancs qui arrive à l’automne près des ports et plages.',
+ leurres:[{t:'Rarement au leurre',c:'Petit shad 5 cm sur tête plombée légère, fond de port la nuit.'}],
+ appats:['Ver','Crevette','Calamar'],
+ apptech:'Montage fond avec petits hameçons, pêche de nuit dans les ports.'}
+];
+const SP=id=>SPECIES.find(s=>s.id===id);
+const SPOTS=[
+{id:'hav-digue',nom:'Digue nord du Havre',lat:49.488,lon:0.093,fonds:['beton','roche'],expo:'expose',stage:'mont',tideBias:1,esp:['bar','lieu','maquereau','seiche','tacaud'],note:'Pointe de digue exposée : le courant de marée y est marqué, surtout aux gros coefficients.'},
+{id:'hav-plage',nom:'Plage du Havre',lat:49.497,lon:0.09,fonds:['galets'],expo:'expose',stage:'mont',tideBias:1,esp:['bar','flet','plie','maquereau'],note:'Plage de galets : pêche au montant dans les creux, à la tombée de la nuit.'},
+{id:'heve',nom:'Cap de la Hève',lat:49.512,lon:0.066,fonds:['roche'],expo:'expose',stage:'desc',tideBias:1.05,esp:['bar','lieu','vieille','orphie'],note:'Fond rocheux avec algues : lancer prudemment et pêcher au-dessus des roches.'},
+{id:'etretat',nom:'Falaises d’Étretat',lat:49.706,lon:0.198,fonds:['galets','roche'],expo:'expose',stage:'mont',tideBias:1,esp:['maquereau','bar','lieu','vieille','chinchard'],note:'Falaises et plage de galets : attention aux horaires de marée pour regagner la plage.'},
+{id:'fecamp',nom:'Jetée de Fécamp',lat:49.763,lon:0.368,fonds:['beton'],expo:'expose',stage:'mont',tideBias:1,esp:['bar','maquereau','lieu','tacaud','seiche'],note:'Longue jetée de port : très bon spot de nuit sous les lumières.'},
+{id:'honfleur',nom:'Embouchure de Honfleur',lat:49.426,lon:0.224,fonds:['vase'],expo:'abrite',stage:'desc',tideBias:1.15,esp:['bar','flet','mulet','plie'],note:'Estuaire : le courant y est très fort, privilégier le flot et le jusant.'},
+{id:'pont',nom:'Pont de Normandie (rive sud)',lat:49.434,lon:0.268,fonds:['vase'],expo:'abrite',stage:'desc',tideBias:1.15,esp:['bar','mulet','flet'],note:'Eau mélangée de l’estuaire : jouer des tombants et des piles à marée descendante.'},
+{id:'trouville',nom:'Jetée de Trouville',lat:49.372,lon:0.078,fonds:['sable','beton'],expo:'abrite',stage:'mont',tideBias:1,esp:['bar','flet','plie','maquereau','seiche'],note:'Jetée à l’entrée de la Touques : bar et seiche au crépuscule.'},
+{id:'deauville',nom:'Plage de Deauville',lat:49.362,lon:0.066,fonds:['sable'],expo:'expose',stage:'mont',tideBias:1,esp:['bar','plie','tacaud','flet'],note:'Grande plage de sable : cherchez les gouttières et les bancs, au montant.'},
+{id:'villers',nom:'Villers-sur-Mer',lat:49.33,lon:0.0,fonds:['sable','roche'],expo:'expose',stage:'mont',tideBias:1,esp:['bar','plie','lieu','maquereau','vieille'],note:'Sable et roches : posez le leurre entre les deux, au montant.'},
+{id:'houlgate',nom:'Houlgate – Vaches Noires',lat:49.305,lon:-0.065,fonds:['roche'],expo:'expose',stage:'desc',tideBias:1,esp:['bar','vieille','lieu'],note:'Fond rocheux et blocs : technique légère (LRF) très efficace.'}
+];
+const PORTS=[{id:'honfleur',nom:'Honfleur',lat:49.418,lon:0.235},{id:'havre',nom:'Le Havre',lat:49.49,lon:0.108},{id:'trouville',nom:'Trouville-Deauville',lat:49.366,lon:0.075},{id:'etretat',nom:'Étretat',lat:49.708,lon:0.205},{id:'fecamp',nom:'Fécamp',lat:49.762,lon:0.372}];
+const COAST=[[-0.15,49.285,'sable'],[-0.11,49.295,'sable'],[-0.06,49.31,'roche'],[0.00,49.33,'sable'],[0.04,49.355,'sable'],[0.08,49.375,'sable'],[0.14,49.40,'vase'],[0.23,49.425,'vase'],[0.28,49.435,'vase'],[0.20,49.455,'vase'],[0.13,49.472,'beton'],[0.095,49.487,'galets'],[0.066,49.512,'roche'],[0.08,49.55,'roche'],[0.14,49.62,'galets'],[0.20,49.707,'galets'],[0.31,49.74,'galets'],[0.37,49.762,'beton'],[0.45,49.785,'galets']];
+const CITIES=[['Honfleur',0.235,49.418,8,16,'start'],['Le Havre',0.1,49.498,10,4,'start'],['Trouville',0.07,49.368,8,14,'start'],['Étretat',0.2,49.707,10,4,'start'],['Fécamp',0.372,49.762,-8,16,'end'],['Cabourg',-0.12,49.29,8,14,'start']];
+
+</script>
+<script>
+function boot(){
+/* ===================== CARTE ===================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const prefs=Object.assign({base:'sat',marks:true,bathy:false,contours:false,substrate:false,spots:true,op:0.6},store.get('estran.map.prefs',{}));
+let mySpots=store.get('estran.myspots',[]),user=null,markers=[],toastT=null;
+const warned={};
+
+/* Sources de tuiles. Les couches EMODnet sont des services WMS publics ; les noms de couches Contours et Nature des fonds sont à valider. */
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const wms=(base,layers)=>base+'?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image%2Fpng&TRANSPARENT=true&LAYERS='+encodeURIComponent(layers)+'&STYLES=&CRS=EPSG%3A3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}';
+const EMOD_BATHY='https://ows.emodnet-bathymetry.eu/wms',EMOD_GEO='https://drive.emodnet-geology.eu/geoserver/gtk/wms';
+const LAYER_BATHY='emodnet:mean_multicolour',LAYER_CONTOURS='emodnet:contours',LAYER_SUBSTRATE='seabed_substrate_multiscale';
+const STYLE={version:8,sources:{
+  sat:{type:'raster',tiles:[ESRI],tileSize:256,maxzoom:19,attribution:'Imagerie © Esri, Maxar, Earthstar Geographics'},
+  osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© contributeurs OpenStreetMap'},
+  bathy:{type:'raster',tiles:[wms(EMOD_BATHY,LAYER_BATHY)],tileSize:256,attribution:'Bathymétrie © EMODnet'},
+  contours:{type:'raster',tiles:[wms(EMOD_BATHY,LAYER_CONTOURS)],tileSize:256,attribution:'Isobathes © EMODnet'},
+  substrate:{type:'raster',tiles:[wms(EMOD_GEO,LAYER_SUBSTRATE)],tileSize:256,attribution:'Fonds © EMODnet Géologie'},
+  seamark:{type:'raster',tiles:['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'],tileSize:256,maxzoom:18,attribution:'Balisage © OpenSeaMap'}},
+ layers:[
+  {id:'sat',type:'raster',source:'sat'},
+  {id:'osm',type:'raster',source:'osm',layout:{visibility:'none'}},
+  {id:'bathy',type:'raster',source:'bathy',layout:{visibility:'none'},paint:{'raster-opacity':0.6}},
+  {id:'substrate',type:'raster',source:'substrate',layout:{visibility:'none'},paint:{'raster-opacity':0.6}},
+  {id:'contours',type:'raster',source:'contours',layout:{visibility:'none'}},
+  {id:'seamark',type:'raster',source:'seamark',layout:{visibility:'none'}}]};
+
+let map;
+try{map=new maplibregl.Map({container:'map',style:STYLE,center:[0.15,49.45],zoom:9.3,maxZoom:19,minZoom:4,attributionControl:false,dragRotate:false,pitchWithRotate:false});}
+catch(err){showFatal('Votre navigateur ne permet pas d’afficher une carte (WebGL indisponible).');throw err;}
+let gotTile=false;
+map.on('sourcedata',e=>{if(e.tile)gotTile=true;});
+setTimeout(()=>{if(!gotTile)showFatal('Aucune tuile de carte n’a pu être chargée : les serveurs de cartes sont bloqués ou la connexion est coupée.');},9000);
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+const geo=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserLocation:true,fitBoundsOptions:{maxZoom:15}});
+map.addControl(geo,'top-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+geo.on('geolocate',e=>{user={lat:e.coords.latitude,lon:e.coords.longitude};refreshMarkers();});
+geo.on('error',()=>toast('Position indisponible : autorisez la localisation dans le navigateur (le fichier doit être ouvert en HTTPS ou en local).'));
+
+function vis(id,on){if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');}
+function applyLayers(){
+  vis('sat',prefs.base==='sat');vis('osm',prefs.base==='osm');vis('seamark',prefs.marks);vis('bathy',prefs.bathy);vis('contours',prefs.contours);vis('substrate',prefs.substrate);
+  ['bathy','substrate'].forEach(i=>{if(map.getLayer(i))map.setPaintProperty(i,'raster-opacity',prefs.op);});
+  markers.forEach(m=>{m.getElement().style.display=prefs.spots?'':'none';});
+  store.set('estran.map.prefs',prefs);
+}
+map.on('load',()=>{applyLayers();refreshMarkers();});
+map.on('error',e=>{
+  const id=e&&(e.sourceId||(e.source&&e.source.id));
+  if(['bathy','contours','substrate'].includes(id)&&!warned[id]){warned[id]=1;toast('La couche « '+({bathy:'profondeur',contours:'courbes de profondeur',substrate:'nature des fonds'}[id])+' » ne répond pas pour le moment.');}
+});
+map.on('zoom',()=>document.body.classList.toggle('z11',map.getZoom()>=11));
+map.on('click',e=>{if(e.originalEvent.target.closest&&e.originalEvent.target.closest('.mk'))return;closePanel();coordSheet(e.lngLat);});
+
+/* Panneau des calques */
+function syncPanel(){
+  document.querySelectorAll('input[name=base]').forEach(r=>{r.checked=r.value===prefs.base;});
+  $('l-marks').checked=prefs.marks;$('l-bathy').checked=prefs.bathy;$('l-contours').checked=prefs.contours;$('l-substrate').checked=prefs.substrate;$('l-spots').checked=prefs.spots;$('op').value=Math.round(prefs.op*100);
+}
+function closePanel(){$('panel').hidden=true;$('btnLayers').setAttribute('aria-expanded','false');}
+$('btnLayers').addEventListener('click',()=>{const h=$('panel').hidden;$('panel').hidden=!h;$('btnLayers').setAttribute('aria-expanded',String(h));if(h)closeSheet();});
+document.querySelectorAll('input[name=base]').forEach(r=>r.addEventListener('change',()=>{prefs.base=r.value;applyLayers();}));
+[['l-marks','marks'],['l-bathy','bathy'],['l-contours','contours'],['l-substrate','substrate'],['l-spots','spots']].forEach(p=>$(p[0]).addEventListener('change',e=>{prefs[p[1]]=e.target.checked;applyLayers();}));
+$('op').addEventListener('input',e=>{prefs.op=e.target.value/100;applyLayers();});
+syncPanel();
+
+/* Recherche de lieu (Nominatim / OpenStreetMap) */
+let qT=null;
+$('q').addEventListener('input',e=>{
+  clearTimeout(qT);const v=e.target.value.trim();if(v.length<3){$('res').hidden=true;return;}
+  qT=setTimeout(async()=>{
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=fr&q='+encodeURIComponent(v)),j=await r.json();
+      $('res').innerHTML=j.length?j.map((x,i)=>'<button data-i="'+i+'">'+esc(x.display_name)+'</button>').join(''):'<button disabled>Aucun résultat</button>';
+      $('res').hidden=false;$('res')._j=j;
+    }catch(err){toast('Recherche indisponible.');}
+  },450);
+});
+$('res').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-i]');if(!b)return;const x=$('res')._j[+b.dataset.i];
+  map.flyTo({center:[+x.lon,+x.lat],zoom:14});$('res').hidden=true;$('q').value='';$('q').blur();
+});
+
+/* Spots */
+const fmtKm=d=>d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d)+' km';
+const fond=id=>FONDS[id];
+function allSpots(){return SPOTS.concat(mySpots.map(s=>Object.assign({my:true,expo:'expose',stage:'mont',tideBias:1,fonds:[],esp:['bar','lieu','maquereau'],note:'Spot ajouté par vous.'},s)));}
+function refreshMarkers(){
+  markers.forEach(m=>m.remove());markers=[];
+  allSpots().forEach(sp=>{
+    const a=actParts(Date.now(),sp).score,el=document.createElement('div');
+    el.className='mk'+(sp.my?' my':'');if(!sp.my)el.style.background=scoreColor(a);
+    el.setAttribute('role','button');el.setAttribute('aria-label',sp.nom+', activité '+a);el.innerHTML=a+'<span class="mn">'+esc(sp.nom)+'</span>';
+    el.addEventListener('click',ev=>{ev.stopPropagation();closePanel();spotSheet(sp.id);});
+    markers.push(new maplibregl.Marker({element:el}).setLngLat([sp.lon,sp.lat]).addTo(map));
+  });
+  applyLayers();
+}
+setInterval(refreshMarkers,5*60000);
+
+function openSheet(h){$('sheetbody').innerHTML=h;$('sheet').hidden=false;$('sheet').scrollTop=0;}
+function closeSheet(){$('sheet').hidden=true;}
+const head=(t,sub)=>'<div class="head"><div style="min-width:0"><h3>'+t+'</h3>'+(sub?'<div class="small muted">'+sub+'</div>':'')+'</div><button class="x" data-close aria-label="Fermer">✕</button></div>';
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},4200);}
+const route=(lat,lon)=>'https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon;
+const coords=(lat,lon)=>lat.toFixed(5)+', '+lon.toFixed(5);
+
+function spotSheet(id){
+  const sp=allSpots().find(s=>s.id===id);if(!sp)return;
+  const now=Date.now(),a=actParts(now,sp),ser=series(Math.floor(now/H)*H,24,sp),bw=bestWindow(ser),m=monthOf(now);
+  const pres=sp.esp.map(SP).filter(x=>x&&x.mois[m]>0).sort((x,y)=>y.mois[m]-x.mois[m]),top=pres[0]||SP(sp.esp[0]);
+  const dayWord=fmtDate(bw.a,{day:'numeric',month:'numeric'})===fmtDate(now,{day:'numeric',month:'numeric'})?'':'demain ';
+  const dist=user?' · '+fmtKm(km(user,sp))+' de vous':'';
+  openSheet('<div class="stack">'+head(esc(sp.nom),(sp.my?'Mon spot':(sp.expo==='abrite'?'Site abrité':'Site exposé'))+dist)
+   +'<div class="card" style="display:flex;gap:14px;align-items:center"><span class="score num" style="background:'+scoreColor(a.score)+'">'+a.score+'</span><div><b>'+scoreLabel(a.score)+' maintenant</b><div class="small muted">Meilleure fenêtre : '+dayWord+fmtT(bw.a)+'–'+fmtT(bw.b)+' · '+a.ti.stage.toLowerCase()+'</div></div></div>'
+   +(sp.fonds.length?'<div><h4>Nature des fonds</h4><div class="chips">'+sp.fonds.map(f=>'<span class="chip"><i class="dot" style="background:'+fond(f).c+'"></i>'+fond(f).n+'</span>').join('')+'</div></div>':'')
+   +'<div><h4>Espèces ce mois-ci</h4><div class="chips">'+(pres.length?pres.map(x=>'<span class="chip">'+x.nom+(x.mois[m]===2?' ●':'')+'</span>').join(''):'<span class="muted small">Peu d’activité attendue.</span>')+'</div></div>'
+   +(top?'<div class="card"><h4>Que lancer ici ? ('+top.nom+')</h4>'+top.leurres.slice(0,2).map(l=>'<div class="tip"><b>'+l.t+'</b><span class="muted">'+l.c+'</span></div>').join('')+'<div class="tip"><b>Appâts</b><span class="muted">'+top.appats.slice(0,3).join(', ')+'</span></div></div>':'')
+   +'<div class="note">'+esc(sp.note)+'</div>'
+   +'<div class="grid2"><a class="btn" href="'+route(sp.lat,sp.lon)+'" target="_blank" rel="noopener">Itinéraire</a><button class="btn" data-fly="'+sp.lon+','+sp.lat+'">Zoomer ici</button></div>'
+   +(sp.my?'<button class="btn block" data-del="'+sp.id+'">Supprimer ce spot</button>':'')+'</div>');
+}
+function coordSheet(ll){
+  const lat=ll.lat,lon=ll.lng;
+  openSheet('<div class="stack">'+head('Point sur la carte','<span class="num">'+coords(lat,lon)+'</span>')
+   +'<div class="field"><label for="sn">Nom du spot</label><input id="sn" class="input" placeholder="ex. Digue du phare" maxlength="60"></div>'
+   +'<button class="btn primary block" data-save="'+lat+','+lon+'">Enregistrer dans Mes spots</button>'
+   +'<div class="grid2"><a class="btn" href="'+route(lat,lon)+'" target="_blank" rel="noopener">Itinéraire</a><button class="btn" data-copy="'+coords(lat,lon)+'">Copier les coordonnées</button></div></div>');
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('[data-close]')){closeSheet();return;}
+  const fly=t.closest('[data-fly]');if(fly){const c=fly.dataset.fly.split(',').map(Number);map.flyTo({center:c,zoom:15});closeSheet();return;}
+  const sv=t.closest('[data-save]');
+  if(sv){
+    const c=sv.dataset.save.split(',').map(Number),n=$('sn').value.trim()||'Mon spot '+(mySpots.length+1);
+    mySpots.push({id:'my'+Date.now(),nom:n,lat:c[0],lon:c[1]});store.set('estran.myspots',mySpots);refreshMarkers();closeSheet();toast('Spot enregistré sur cet appareil.');return;
+  }
+  const del=t.closest('[data-del]');if(del){mySpots=mySpots.filter(s=>s.id!==del.dataset.del);store.set('estran.myspots',mySpots);refreshMarkers();closeSheet();return;}
+  const cp=t.closest('[data-copy]');
+  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Coordonnées copiées.');}catch(err){toast(cp.dataset.copy);}return;}
+  if(!t.closest('.searchbox'))$('res').hidden=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closePanel();}});
+}
+function showFatal(msg){
+  let d=document.getElementById('fatal');
+  if(!d){d=document.createElement('div');d.id='fatal';d.setAttribute('role','alert');document.body.appendChild(d);}
+  d.innerHTML='<b>La carte ne s’affiche pas</b><p>'+msg+'</p><p class="small">Astuce : enregistrez le fichier, puis ouvrez-le depuis l’app Fichiers avec Safari ou Chrome, avec une connexion Internet.</p>';
+}
+
+
+(function(){
+  const V='4.7.1',hosts=['https://unpkg.com/maplibre-gl@'+V+'/dist/','https://cdn.jsdelivr.net/npm/maplibre-gl@'+V+'/dist/'];
+  function addCss(h){const l=document.createElement('link');l.rel='stylesheet';l.href=h+'maplibre-gl.css';document.head.appendChild(l);}
+  function load(i){
+    if(typeof maplibregl!=='undefined'){boot();return;}
+    if(i>=hosts.length){showFatal('Le moteur de carte n’a pas pu se charger (Internet coupé ou page ouverte dans un aperçu qui bloque les scripts externes).');return;}
+    addCss(hosts[i]);const s=document.createElement('script');s.src=hosts[i]+'maplibre-gl.js';
+    s.onload=()=>boot();s.onerror=()=>load(i+1);document.head.appendChild(s);
+  }
+  load(0);
+})();
+</script>
+</body>
+</html>
